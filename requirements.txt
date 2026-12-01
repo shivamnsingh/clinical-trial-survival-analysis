@@ -1,0 +1,9 @@
+pandas
+numpy
+sqlalchemy
+psycopg2-binary
+lifelines
+scikit-survival
+scikit-learn
+matplotlib
+streamlit
