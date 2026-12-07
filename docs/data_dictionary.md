@@ -9,10 +9,10 @@ Rows: 264,559 (one per clinical trial) | Columns: 18
 | Column | Type | Description |
 |---|---|---|
 | `nct_id` | text | Unique trial identifier (NCT number). Used only to identify rows, never as a model feature. |
-| `status` | text | Registry status of the trial (for example completed, terminated, withdrawn, recruiting). The `event` column is derived from it, so it is **not** used as a feature (it would leak the outcome). |
-| `event` | integer | Outcome code. `0` = ongoing (censored), `1` = terminated, `2` = completed. ` |
-| `duration_days` | number | Days from trial start to its end date (or to the data snapshot date for ongoing trials). |
-| `duration_months` | number | Same as `duration_days` expressed in months. This is the time variable in the survival models. |
+| `status` | text | Registry overall status after cleaning (upper-case, underscores). Kept for reference, but **not** used as a feature because the outcome is derived from it. |
+| `event` | integer | Outcome code. `0` = censored (still ongoing), `1` = terminated, `2` = completed. Status mapping: TERMINATED becomes 1, COMPLETED becomes 2, RECRUITING, ACTIVE_NOT_RECRUITING, ENROLLING_BY_INVITATION and SUSPENDED become 0, and trials with status UNKNOWN (not verified for 2 or more years) become 0 and are censored at their last verification date. Withdrawn trials and other statuses, such as not yet recruiting, are excluded. Terminated and completed trials are kept only if their completion date is an actual (not estimated) date. |
+| `duration_days` | number | Days from actual start date to the end date: the completion date for terminated and completed trials, the last verification date for UNKNOWN-status trials, and the data snapshot date for other ongoing trials. Rows with a duration of zero or less are dropped. |
+| `duration_months` | number | `duration_days / 30.4375`. This is the time variable in the survival models. |
 | `start_year` | integer | Year the trial started. Used only to split training (before 2019) from testing (2019 onwards). |
 
 ## Trial characteristics (model features)
@@ -26,7 +26,7 @@ Rows: 264,559 (one per clinical trial) | Columns: 18
 | `intervention_model` | category | Design: parallel, crossover, factorial, sequential, single group, unknown. | Crossover |
 | `primary_purpose` | category | Treatment, prevention, diagnostic, supportive care, screening, health services research, basic science, device feasibility, other, unknown. | Basic science |
 | `number_of_arms` | number | Number of study arms. About 862 values missing, filled with the training median. | n/a |
-| `oncology` | 0/1 | 1 if the trial studies a cancer-related condition. | 0 |
+| `oncology` | 0/1 | 1 if any MeSH condition term of the trial contains "neoplasm" (case-insensitive), otherwise 0. | n/a |
 | `n_countries` | number | Number of countries with study sites. Taken from the registry snapshot, so it may reflect sites added or dropped over the trial. | n/a |
 | `number_of_facilities` | number | Number of study sites. Log-transformed (`log_facilities = log(1 + sites)`) in the models because it is heavily skewed. Same snapshot caveat as above. | n/a |
 

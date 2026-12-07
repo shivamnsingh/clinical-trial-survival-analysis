@@ -3,10 +3,10 @@
 | Item | Detail |
 |---|---|
 | Project title | Clinical Trial Survival Analysis: what is linked to early termination? |
-| Author | `Shivam Singh` |
+| Author | Shivam Singh |
 | Last updated | December 2026 |
 | Data source | ClinicalTrials.gov, accessed through the AACT database (Aggregate Analysis of ClinicalTrials.gov, PostgreSQL, `ctgov` schema) |
-| Data snapshot date | `12/2026` |
+| Data snapshot date | The latest `nlm_download_date` in the AACT extract. Ongoing trials are censored at this date. |
 | Unit of analysis | One interventional clinical trial |
 | Inclusion criteria | Interventional studies with an actual (not anticipated) start date on or after 1 January 2008 |
 | Size of analysis file | 264,559 trials, 18 columns |

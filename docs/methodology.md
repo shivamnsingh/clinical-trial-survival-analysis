@@ -6,9 +6,11 @@ Identify which characteristics of a clinical trial are associated with early ter
 
 ## Data and outcome definition
 
-Each row is one trial. Time is measured in months from trial start to its end. Trials still running at the snapshot date are **censored**: we know they lasted at least that long, but not how they ended.
+Each row is one interventional trial with an actual start date from 2008 onwards, extracted from AACT. Time is measured in months (days divided by 30.4375) from the actual start date to the end date.
 
-Outcomes are coded `0` ongoing, `1` terminated and `2` completed. Termination is the event of interest, and completion is a **competing event**: a completed trial can no longer be terminated.
+**Outcome coding.** Terminated trials are coded `1` and completed trials `2`. Trials that are still running (recruiting, active not recruiting, enrolling by invitation, suspended) are coded `0` and censored at the data snapshot date. Trials with status UNKNOWN (not verified for two or more years) are also coded `0`, but censored at their last verification date. Withdrawn trials and other statuses (such as not yet recruiting) are excluded. Terminated and completed trials are kept only if their completion date is an actual date, not an estimate, and trials with a duration of zero days or less are dropped.
+
+Termination is the event of interest, and completion is a **competing event**: a completed trial can no longer be terminated.
 
 ## Train/test design
 
@@ -56,7 +58,7 @@ Because most trials starting after 2021 are still running, test performance is r
 ## Limitations
 
 - Recently started trials are mostly ongoing, so results for them are less certain.
-- Number of countries and facilities come from a registry snapshot taken after the trials ran, so they may partly reflect what happened during the trial.
+- Number of countries and number of facilities come from a registry snapshot taken after the trials ran. The registry overwrites planned values with actual ones, so these two features may partly reflect what happened during the trial. Enrollment, which has the same problem more strongly, was excluded.
 - The model underestimates termination for the highest-risk group (about 21% observed against 16% predicted at 36 months).
 - Proportional hazards is violated for some variables. Phase is stratified, but other effects are averages over time.
 - Many drivers of termination (recruitment, funding, safety) are not in the data, so discrimination is moderate.
