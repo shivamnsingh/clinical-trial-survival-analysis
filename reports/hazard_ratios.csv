@@ -1,4 +1,4 @@
-covariate,HR,lo,hi,p
+covariate,HR,lower,upper,p
 lead_sponsor_class_UNKNOWN,0.183,0.008,4.433,0.296
 lead_sponsor_class_NIH,0.538,0.449,0.644,0.0
 lead_sponsor_class_OTHER_GOV,0.588,0.479,0.723,0.0
