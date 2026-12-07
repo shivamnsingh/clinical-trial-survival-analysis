@@ -50,10 +50,23 @@ Because most trials starting after 2021 are still running, test performance is r
 |---|---|
 | C-index, training | 0.64 |
 | C-index, test (2019 to 2021 starts) | 0.63 |
-| Industry vs federal sponsor, hazard ratio | 1.76 (95% CI 1.60 to 1.94) |
+| Industry vs federal sponsor, hazard ratio | 1.76 (95% CI 1.60 to 1.94); 1.53 without countries and facilities |
 | NIH vs federal sponsor, hazard ratio | 0.54 |
 | Termination within 36 months, industry (competing risks / naive) | 9.4% / 15.2% |
 | Termination within 36 months, other sponsors (competing risks / naive) | 4.6% / 6.5% |
+
+## Robustness check
+
+Because number of countries and number of facilities may partly reflect the outcome, all models were refitted without them.
+
+| | With both features | Without |
+|---|---|---|
+| C-index, train | 0.637 | 0.626 |
+| C-index, test (2019 to 2021 starts) | 0.634 | 0.623 |
+| Industry hazard ratio, standard Cox | 1.78 | 1.54 |
+| Industry hazard ratio, phase-stratified Cox | 1.76 | 1.53 |
+
+The loss in discrimination is about 0.01, so these features do not drive predictive performance. The industry hazard ratio rises from about 1.5 to about 1.8 when they are included. One possible explanation is that industry trials tend to run at more sites and in more countries, so adjusting for scale raises the industry estimate. The data cannot tell this apart from partial leakage, so the hazard ratio is reported as a range. The competing-risks cumulative incidence results do not use these features and are unaffected.
 
 ## Limitations
 

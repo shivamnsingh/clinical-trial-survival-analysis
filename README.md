@@ -7,9 +7,9 @@ I analysed more than 264,000 interventional trials registered on ClinicalTrials.
 ## Key findings
 
 - **Industry-sponsored trials are terminated about twice as often.** Within 3 years, 9.4% of industry-sponsored trials were terminated, against 4.6% for trials with other sponsors.
-- **Sponsor type is the strongest factor.** After adjusting for design, industry sponsorship has a hazard ratio of 1.76 (95% CI 1.60 to 1.94) compared with federal sponsors. NIH-sponsored trials have about half the termination hazard (HR 0.54).
+- **Sponsor type is the strongest factor.** After adjusting for trial design, industry sponsorship has a hazard ratio of about 1.5 to 1.8 compared with federal sponsors (1.76 in the main model, 95% CI 1.60 to 1.94; 1.53 when number of countries and sites are left out). NIH-sponsored trials have about half the termination hazard (HR 0.54).
 - **Purpose matters too.** Diagnostic, supportive-care and device-feasibility trials are terminated more often than basic-science trials, while prevention and health-services research trials are terminated less often.
-- **Predictions hold up on newer trials.** The model ranks trials by termination risk with a C-index of 0.64 on training trials and 0.63 on trials that started in 2019 to 2021.
+- **Predictions hold up on newer trials.** The model ranks trials by termination risk with a C-index of 0.64 on training trials and 0.63 on trials that started in 2019 to 2021 (0.62 on both if number of countries and sites are left out).
 - **Ignoring completion overstates risk.** Because completed trials can no longer be terminated, a standard Kaplan-Meier analysis overstates termination. Industry trials: 15.2% by the naive method, 9.4% when completion is treated as a competing outcome.
 
 ![Cumulative incidence of termination and completion by sponsor](reports/figures/cif_sponsor.png)
@@ -34,10 +34,23 @@ Details are in [`docs/methodology.md`](docs/methodology.md).
 | Trials analysed | 264,559 |
 | C-index, training (start before 2019) | 0.64 |
 | C-index, test (start 2019 to 2021) | 0.63 |
-| Industry vs federal sponsor, hazard ratio | 1.76 (1.60 to 1.94) |
+| Industry vs federal sponsor, hazard ratio | 1.76 (1.60 to 1.94); 1.53 without countries and sites |
 | NIH vs federal sponsor, hazard ratio | 0.54 |
 | 3-year termination, industry (competing risks) | 9.4% |
 | 3-year termination, other sponsors (competing risks) | 4.6% |
+
+## Robustness check
+
+Number of countries and number of sites come from a registry snapshot taken after the trials ran, so they may partly reflect the outcome. I refitted the models without them:
+
+| | With both features | Without |
+|---|---|---|
+| C-index, train | 0.637 | 0.626 |
+| C-index, test (2019 to 2021 starts) | 0.634 | 0.623 |
+| Industry hazard ratio, standard Cox | 1.78 | 1.54 |
+| Industry hazard ratio, phase-stratified Cox | 1.76 | 1.53 |
+
+Predictive ranking barely changes, so those two features are not driving the results. The industry hazard ratio is positive and large either way, but its size depends on them, so it is best read as roughly 1.5 to 1.8.
 
 ## Limitations
 
