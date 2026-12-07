@@ -1,5 +1,6 @@
 # Data Dictionary
 
+Source: AACT (ClinicalTrials.gov) database, built by `src/data_pipeline`.  
 File: `data/processed/trials_survival.csv`
 Rows: 264,559 (one per clinical trial) | Columns: 18
 
@@ -9,7 +10,7 @@ Rows: 264,559 (one per clinical trial) | Columns: 18
 |---|---|---|
 | `nct_id` | text | Unique trial identifier (NCT number). Used only to identify rows, never as a model feature. |
 | `status` | text | Registry status of the trial (for example completed, terminated, withdrawn, recruiting). The `event` column is derived from it, so it is **not** used as a feature (it would leak the outcome). |
-| `event` | integer | Outcome code. `0` = ongoing (censored), `1` = terminated, `2` = completed. `[CONFIRM] exact statuses mapped to each code, e.g. whether withdrawn and suspended count as terminated` |
+| `event` | integer | Outcome code. `0` = ongoing (censored), `1` = terminated, `2` = completed. ` |
 | `duration_days` | number | Days from trial start to its end date (or to the data snapshot date for ongoing trials). |
 | `duration_months` | number | Same as `duration_days` expressed in months. This is the time variable in the survival models. |
 | `start_year` | integer | Year the trial started. Used only to split training (before 2019) from testing (2019 onwards). |
@@ -25,7 +26,7 @@ Rows: 264,559 (one per clinical trial) | Columns: 18
 | `intervention_model` | category | Design: parallel, crossover, factorial, sequential, single group, unknown. | Crossover |
 | `primary_purpose` | category | Treatment, prevention, diagnostic, supportive care, screening, health services research, basic science, device feasibility, other, unknown. | Basic science |
 | `number_of_arms` | number | Number of study arms. About 862 values missing, filled with the training median. | n/a |
-| `oncology` | 0/1 | 1 if the trial studies a cancer-related condition. `[CONFIRM] how this flag was derived, e.g. keyword match on condition names` | n/a |
+| `oncology` | 0/1 | 1 if the trial studies a cancer-related condition. | 0 |
 | `n_countries` | number | Number of countries with study sites. Taken from the registry snapshot, so it may reflect sites added or dropped over the trial. | n/a |
 | `number_of_facilities` | number | Number of study sites. Log-transformed (`log_facilities = log(1 + sites)`) in the models because it is heavily skewed. Same snapshot caveat as above. | n/a |
 

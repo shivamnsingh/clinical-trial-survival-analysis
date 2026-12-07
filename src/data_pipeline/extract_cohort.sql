@@ -1,9 +1,3 @@
--- One row per interventional study with actual start date.
--- Status filtering and event coding are done in build_dataset.py, because the
--- exact casing of overall_status differs between AACT versions.
--- Columns marked (VERIFY) come from memory of the AACT schema, not from the docs
--- I could read. If the query errors, check them on the Schema page.
-
 SELECT
     s.nct_id,
     s.overall_status,

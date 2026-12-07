@@ -1,51 +1,96 @@
-# Predicting clinical trial termination: a competing-risks survival analysis
+# Clinical Trial Survival Analysis
 
-**Decision this supports:** a sponsor planning a trial wants to know how likely it is to be
-terminated early, and how that risk evolves over time, based on design choices made at registration.
+**Which clinical trials are terminated early, and can we predict it from what is known at the start?**
 
-Data: ClinicalTrials.gov via the AACT database (https://aact.ctti-clinicaltrials.org).
+I analysed more than 264,000 interventional trials registered on ClinicalTrials.gov (2008 to 2026) with survival analysis, and tested the model on trials it had never seen.
 
-## Study design
+## Key findings
 
-| Item | Choice |
+- **Industry-sponsored trials are terminated about twice as often.** Within 3 years, 9.4% of industry-sponsored trials were terminated, against 4.6% for trials with other sponsors.
+- **Sponsor type is the strongest factor.** After adjusting for design, industry sponsorship has a hazard ratio of 1.76 (95% CI 1.60 to 1.94) compared with federal sponsors. NIH-sponsored trials have about half the termination hazard (HR 0.54).
+- **Purpose matters too.** Diagnostic, supportive-care and device-feasibility trials are terminated more often than basic-science trials, while prevention and health-services research trials are terminated less often.
+- **Predictions hold up on newer trials.** The model ranks trials by termination risk with a C-index of 0.64 on training trials and 0.63 on trials that started in 2019 to 2021.
+- **Ignoring completion overstates risk.** Because completed trials can no longer be terminated, a standard Kaplan-Meier analysis overstates termination. Industry trials: 15.2% by the naive method, 9.4% when completion is treated as a competing outcome.
+
+![Cumulative incidence of termination and completion by sponsor](reports/figures/cif_sponsor.png)
+
+![Hazard ratios](reports/figures/forest_plot.png)
+
+## Approach
+
+1. **Data.** Built from the AACT database (the PostgreSQL version of ClinicalTrials.gov) with `src/data_pipeline/extract_cohort.sql`. The cohort is interventional studies with an actual start date from 2008 onwards.
+2. **Time-based split.** Trials starting before 2019 train the models, and trials starting in 2019 or later test them, like predicting the future from the past.
+3. **Features known at the start of a trial.** Phase, sponsor type, masking, allocation, intervention model, primary purpose, number of arms, oncology flag, number of countries and number of sites. Enrollment was excluded on purpose because for finished trials it reflects how the trial ended (leakage).
+4. **Models.** A Cox proportional hazards model for prediction, and a phase-stratified Cox model to read effects without assuming phase effects are constant over time.
+5. **Evaluation.** Concordance index on the test period, and calibration (predicted against observed risk in five risk groups at 12, 24 and 36 months).
+6. **Competing risks.** Aalen-Johansen cumulative incidence of termination and completion.
+
+Details are in [`docs/methodology.md`](docs/methodology.md).
+
+## Results at a glance
+
+| Measure | Value |
 |---|---|
-| Population | Interventional studies with an **actual** start date from 2008 onward |
-| Time origin | Actual start date |
-| Event 1 | Terminated (actual completion date = stop date) |
-| Competing event 2 | Completed |
-| Censored | Recruiting, active, enrolling by invitation, suspended: censored at the snapshot date. Unknown status: censored at last verification date |
-| Excluded | Not yet recruiting; withdrawn (no actual start, so no valid time origin; add as a sensitivity analysis) |
-| Models | Cox PH (cause-specific), Fine-Gray (R), Random Survival Forest benchmark |
-| Validation | Train on trials starting before 2019, test on 2019 onward |
+| Trials analysed | 264,559 |
+| C-index, training (start before 2019) | 0.64 |
+| C-index, test (start 2019 to 2021) | 0.63 |
+| Industry vs federal sponsor, hazard ratio | 1.76 (1.60 to 1.94) |
+| NIH vs federal sponsor, hazard ratio | 0.54 |
+| 3-year termination, industry (competing risks) | 9.4% |
+| 3-year termination, other sponsors (competing risks) | 4.6% |
 
-## Known limitation: outcome leakage
+## Limitations
 
-ClinicalTrials.gov overwrites planned values with actual ones once a trial finishes. So
-`enrollment` (when type is ACTUAL), `number_of_facilities` and completion dates describe
-the end state, not the plan. They are in the dataset for sensitivity analysis only. The main
-model uses design-only features: phase, sponsor class, masking, allocation, intervention
-model, primary purpose, number of arms, oncology flag. `why_stopped` is excluded for the same reason.
+- Trials that started recently are mostly still running, so results for them are less certain.
+- The model underestimates termination in the highest-risk group (about 21% observed against 16% predicted at 3 years). Many causes of termination, such as slow recruitment or funding, are not in the data, so discrimination is moderate.
+- Number of countries and sites come from a registry snapshot taken after the trials ran, so they may partly reflect the outcome. Enrollment was excluded for the same reason.
+- Proportional hazards is violated for some variables. Phase is stratified, but other effects are averages over time.
+- Results are associations, not causes. Industry sponsorship being linked to termination does not mean it causes it.
 
-## Run it
+## Repository structure
 
-```bash
-pip install -r requirements.txt
-export AACT_USER=your_username AACT_PASSWORD=your_password   # from AACT > Settings > Database access
-python build_dataset.py --check     # look at status counts and missing dates first
-python build_dataset.py             # writes data/trials_survival.csv
-python fit_cox.py                   # Cox model, PH test, temporal validation, CIF plot
+```
+src/data_pipeline/   SQL extraction and dataset build
+notebooks/           01 EDA, 02 model preparation, 03 evaluation and results
+docs/                data dictionary, metadata, methodology
+reports/             figures and hazard ratio table
+models/              saved fitted models (regenerated by notebook 03)
+requirements.txt     package versions
 ```
 
-## Before trusting results
+## How to reproduce
 
-1. In `extract_cohort.sql`, the lines marked `(VERIFY)` (`sponsors.agency_class`,
-   `sponsors.lead_or_collaborator`, `designs.*`) came from memory. Confirm them on the AACT Schema page.
-2. Read the `--check` output: confirm `overall_status` values, how many terminated trials have an actual completion date, and the snapshot date.
-3. Later start years have shorter follow-up. Compare models at a fixed horizon (e.g. 24 months) using time-dependent AUC.
+1. Create an environment and install the packages:
+   ```bash
+   python -m venv .venv
+   pip install -r requirements.txt
+   ```
+2. Create a free account at [AACT](https://aact.ctti-clinicaltrials.org/) and set your credentials as environment variables (never put them in code):
+   ```bash
+   export AACT_USER=your_username
+   export AACT_PASSWORD=your_password
+   ```
+3. Check the extract, then build the dataset:
+   ```bash
+   python src/data_pipeline/build_dataset.py --check   # prints value counts, writes nothing
+   python src/data_pipeline/build_dataset.py           # writes raw_trials.csv and trials_survival.csv
+   ```
+4. Put `trials_survival.csv` in `data/processed/`, then run the notebooks in order: `01_eda`, `02_Survival_Model_Preparation`, `03_Model_Evaluation`.
 
-## Next steps
+The data itself is not included in the repository. Step 3 regenerates it from AACT.
 
-- Fine-Gray model in R; Random Survival Forest and gradient-boosted survival in scikit-survival
-- Calibration plots at 12 / 24 / 36 months
-- Group MeSH conditions into therapeutic areas
-- Streamlit scorecard: enter a trial design, get a risk curve and hazard ratios in plain English
+## Outcome definitions
+
+- **Terminated** (event 1) and **completed** (event 2) are the two ways a trial can end, and both need an actual completion date.
+- Trials still running or suspended, and trials with unknown status, are **censored**: they are counted as observed up to the snapshot date (or their last verification date for unknown status).
+- Withdrawn trials and trials that have not started recruiting are excluded.
+
+## Tools
+
+Python, pandas, lifelines, matplotlib, seaborn, PostgreSQL (AACT).
+
+## Author
+
+**Shivam Singh** · [LinkedIn](https://www.linkedin.com/in/shivamnsingh/)
+
+*Data: ClinicalTrials.gov via AACT (Clinical Trials Transformation Initiative). The analysis is for learning and portfolio purposes and is not medical or regulatory advice.*
